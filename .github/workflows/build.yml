@@ -45,4 +45,3 @@ jobs:
         with:
           name: MyAndroidApp
           path: project/**/build/outputs/apk/debug/*.apk
-
