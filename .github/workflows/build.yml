@@ -1,17 +1,48 @@
 
-      - name: Build APK
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract project
         run: |
-          GRADLEW=$(find project -type f -name gradlew | head -n 1)
-          chmod +x "$GRADLEW"
-          cd "$(dirname "$GRADLEW")"
-          ./gradlew assembleDebug -Pandroid.injected.signing.store.file="$ANDROID_HOME/debug.keystore"
+          mkdir project
+          unzip -q *.zip -d project
 
       - name: Generate debug keystore
         run: |
           keytool -genkeypair -v \
-            -keystore "$ANDROID_HOME/debug.keystore" \
+            -keystore project/debug.keystore \
             -storepass android \
             -alias androiddebugkey \
             -keypass android \
             -dname "CN=Android Debug,O=Android,C=US" \
             -keyalg RSA -keysize 2048 -validity 10000
+
+      - name: Build APK
+        run: |
+          GRADLEW=$(find project -type f -name gradlew | head -n 1)
+          chmod +x "$GRADLEW"
+          cd "$(dirname "$GRADLEW")"
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyAndroidApp
+          path: project/**/build/outputs/apk/debug/*.apk
+
